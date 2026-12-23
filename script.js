@@ -12,6 +12,9 @@ let cells = [];
 let triangleData = [];
 let hoveredCell = null;
 let hoveredParents = [];
+let displacedCells = [];
+let currentHoverScale = 1.16;
+let clearHoverTimer = null;
 let lastPointerType = "";
 
 const CELL_WIDTH = 80;
@@ -101,11 +104,9 @@ function resizeTriangle() {
     triangleStage.style.width = `${width * scale}px`;
     triangleStage.style.height = `${height * scale}px`;
 
-    // Keep hover zoom readable on dense triangles without overlapping parent numbers.
-    const hoverScale = Math.min(1.45, Math.max(1.22, 0.55 / scale));
-    const parentHoverScale = Math.min(1.18, Math.max(1.08, hoverScale * 0.85));
-    triangle.style.setProperty("--hover-scale", String(hoverScale));
-    triangle.style.setProperty("--parent-hover-scale", String(parentHoverScale));
+    // Keep hover zoom subtle on normal views and readable on dense triangles.
+    currentHoverScale = Math.min(1.26, Math.max(1.16, 0.45 / scale));
+    triangle.style.setProperty("--hover-scale", String(currentHoverScale));
 }
 
 
@@ -178,6 +179,9 @@ function restoreCellPreview(cell) {
 
 
 function clearHoveredCell() {
+    clearTimeout(clearHoverTimer);
+    clearHoverTimer = null;
+
     if (hoveredCell) {
         hoveredCell.classList.remove("hover-active");
         restoreCellPreview(hoveredCell);
@@ -189,11 +193,72 @@ function clearHoveredCell() {
         restoreCellPreview(parentCell);
     });
     hoveredParents = [];
+
+    displacedCells.forEach(function (nearbyCell) {
+        nearbyCell.style.removeProperty("--tx");
+        nearbyCell.style.removeProperty("--ty");
+    });
+    displacedCells = [];
+
     triangle.classList.remove("has-hover");
 }
 
 
+function applyNeighborDisplacement(activeCell) {
+    const centerLeft = Number.parseFloat(activeCell.style.left);
+    const centerTop = Number.parseFloat(activeCell.style.top);
+    const activeRow = Number(activeCell.dataset.row);
+    // Match ring-1 radial shift to the child's exact expansion so neighbors stay flush.
+    const basePush = (currentHoverScale - 1) * (CELL_WIDTH / 2);
+    const parentLift = basePush / 0.866025 + 0.4;
+    const falloffSpan = Math.max(130, basePush * 20);
+    const maxDistance = CELL_WIDTH + falloffSpan;
+    const maxRowOffset = Math.ceil(maxDistance / ROW_GAP);
+    const startRow = Math.max(0, activeRow - maxRowOffset);
+    const endRow = Math.min(cells.length - 1, activeRow + maxRowOffset);
+
+    hoveredParents.forEach(function (parentCell) {
+        parentCell.classList.add("hover-settled");
+        parentCell.style.setProperty("--tx", "0px");
+        parentCell.style.setProperty("--ty", `${(-parentLift).toFixed(2)}px`);
+        displacedCells.push(parentCell);
+    });
+
+    for (let row = startRow; row <= endRow; row++) {
+        for (let column = 0; column < cells[row].length; column++) {
+            const nearbyCell = cells[row][column];
+            if (
+                !nearbyCell
+                || nearbyCell === activeCell
+                || hoveredParents.indexOf(nearbyCell) !== -1
+                || !nearbyCell.classList.contains("show")
+            ) {
+                continue;
+            }
+
+            const dx = Number.parseFloat(nearbyCell.style.left) - centerLeft;
+            const dy = Number.parseFloat(nearbyCell.style.top) - centerTop;
+            const distance = Math.hypot(dx, dy);
+            if (distance === 0 || distance >= maxDistance) continue;
+
+            const normalized = Math.max(0, Math.min(1, (distance - CELL_WIDTH) / falloffSpan));
+            const falloff = 0.5 * (1 + Math.cos(Math.PI * normalized));
+            const push = basePush * falloff;
+            if (push < 0.25) continue;
+
+            nearbyCell.classList.add("hover-settled");
+            nearbyCell.style.setProperty("--tx", `${((dx / distance) * push).toFixed(2)}px`);
+            nearbyCell.style.setProperty("--ty", `${((dy / distance) * push).toFixed(2)}px`);
+            displacedCells.push(nearbyCell);
+        }
+    }
+}
+
+
 function setHoveredCell(cell) {
+    clearTimeout(clearHoverTimer);
+    clearHoverTimer = null;
+
     if (!isHoverableCell(cell)) {
         clearHoveredCell();
         return;
@@ -219,6 +284,8 @@ function setHoveredCell(cell) {
             }
         });
     }
+
+    applyNeighborDisplacement(cell);
 }
 
 
@@ -301,8 +368,11 @@ async function revealRow(data, row, animationNumberAtStart) {
     for (let column = 0; column < data[row].length; column++) {
         if (!isCurrentAnimation(animationNumberAtStart)) return false;
 
-        getCell(row, column).classList.add("show");
+        const cell = getCell(row, column);
+        cell.classList.add("show");
         await wait(400);
+        if (!isCurrentAnimation(animationNumberAtStart)) return false;
+        cell.classList.add("hover-settled");
     }
 
     return true;
@@ -481,9 +551,14 @@ triangle.addEventListener("pointerout", function (event) {
     const nextCell = event.relatedTarget && event.relatedTarget.closest
         ? event.relatedTarget.closest(".cell.show")
         : null;
-    if (nextCell !== hoveredCell) {
+    if (nextCell === hoveredCell) return;
+    if (nextCell) {
         setHoveredCell(nextCell);
+        return;
     }
+    // Brief grace period avoids flicker when crossing the small gap between separated tiles.
+    clearTimeout(clearHoverTimer);
+    clearHoverTimer = setTimeout(clearHoveredCell, 45);
 });
 triangle.addEventListener("focusin", function (event) {
     const cell = event.target.closest(".cell.show");

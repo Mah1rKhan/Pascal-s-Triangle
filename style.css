@@ -135,7 +135,11 @@ body {
     color: black;
 
     opacity: 0;
-    transform: scale(0.7);
+    --tx: 0px;
+    --ty: 0px;
+    --cell-scale: 0.7;
+    transform: translate(var(--tx), var(--ty)) scale(var(--cell-scale));
+    will-change: transform, opacity;
 
     transition:
         background-color var(--animation-duration, 350ms) ease,
@@ -145,7 +149,7 @@ body {
 
 .cell.show {
     opacity: 1;
-    transform: scale(1);
+    --cell-scale: 1;
     pointer-events: auto;
     cursor: pointer;
     touch-action: manipulation;
@@ -153,6 +157,7 @@ body {
 }
 
 .cell.calculating {
+    --cell-scale: 1;
     pointer-events: none;
     cursor: default;
 }
@@ -161,8 +166,8 @@ body {
 .cell.hover-settled {
     transition:
         background-color var(--animation-duration, 350ms) ease,
-        transform 200ms cubic-bezier(0.22, 1.28, 0.36, 1),
-        opacity 180ms ease;
+        transform 340ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 240ms ease;
 }
 
 .cell.show:focus-visible {
@@ -279,11 +284,6 @@ body {
     }
 }
 
-.cell.show {
-    opacity: 1;
-    transform: scale(1);
-}
-
 .cyan::before {
     background-color: #20e6f2;
 }
@@ -296,10 +296,6 @@ body {
     background-color: #65ff4d;
 }
 
-.calculating {
-    transform: scale(1);
-}
-
 #triangle.has-hover .cell.show:not(.hover-active):not(.hover-parent) {
     opacity: 0.28;
 }
@@ -307,13 +303,13 @@ body {
 .cell.hover-parent {
     z-index: 3;
     opacity: 1;
-    transform: scale(var(--parent-hover-scale, 1.12));
+    --cell-scale: 1;
 }
 
 .cell.hover-active {
     z-index: 4;
     opacity: 1;
-    transform: scale(var(--hover-scale, 1.28));
+    --cell-scale: var(--hover-scale, 1.16);
 }
 
 .cell.hover-parent::before,
