@@ -17,8 +17,7 @@
 
     <div class="row-form speed-control">
         <label for="speed">Animation speed: <output id="speed-value">1x</output></label>
-        <input id="speed" type="range" min="0.25" max="4" step="any" value="1"
-            aria-label="Animation speed">
+        <input id="speed" type="range" min="0.25" max="20" step="any" value="2" aria-label="Animation speed">
         <div class="speed-labels" aria-hidden="true">
             <span>Slower</span>
             <span>Faster</span>
@@ -28,7 +27,7 @@
     <form id="initial-form" class="row-form" novalidate>
         <label for="initial-rows">How many rows should Pascal's triangle have?</label>
         <div class="form-controls">
-            <input id="initial-rows" name="rows" type="number" min="1" max="12" step="1" required
+            <input id="initial-rows" name="rows" type="number" min="1" max="2147483647" step="1" required
                 aria-describedby="initial-error" autofocus>
             <button type="submit">Build triangle</button>
         </div>
@@ -38,7 +37,8 @@
     <form id="rows-form" class="row-form rebuild-form" novalidate hidden>
         <label for="rows">Build another triangle</label>
         <div class="form-controls">
-            <input id="rows" name="rows" type="number" min="1" max="12" step="1" required aria-describedby="rows-error">
+            <input id="rows" name="rows" type="number" min="1" max="2147483647" step="1" required
+                aria-describedby="rows-error">
             <button type="submit">Rebuild</button>
         </div>
         <p id="rows-error" class="form-error" role="alert"></p>
