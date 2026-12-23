@@ -8,7 +8,10 @@ const rowsForm = document.getElementById("rows-form");
 const rowsInput = document.getElementById("rows");
 const rowsError = document.getElementById("rows-error");
 const speedInput = document.getElementById("speed");
+const speedDecrease = document.getElementById("speed-decrease");
+const speedIncrease = document.getElementById("speed-increase");
 const speedValue = document.getElementById("speed-value");
+const themeToggle = document.getElementById("theme-toggle");
 let cells = [];
 let triangleData = [];
 let hoveredCell = null;
@@ -16,6 +19,8 @@ let hoveredParents = [];
 let displacedCells = [];
 let currentTriangleScale = 1;
 let clearHoverTimer = null;
+let targetSpeed = null;
+let speedAnimationFrame = 0;
 let lastPointerType = "";
 
 const CELL_WIDTH = 80;
@@ -27,6 +32,7 @@ const DEFAULT_STEP = 750;
 const DROP_STEP = 600;
 const PLUS_STEP = 260;
 const PLUS_LEAD = 140;
+const THEME_STORAGE_KEY = "pascal-theme";
 let animationNumber = 0;
 
 
@@ -73,6 +79,26 @@ function getScaleStep(rowStepPx, minSpacing) {
 }
 
 
+function buildScaleMark(rowIndex, centerY, showLabel, isActive) {
+    const mark = document.createElement("div");
+    mark.className = showLabel ? "row-scale-mark" : "row-scale-mark minor";
+    if (isActive) mark.classList.add("is-active");
+    mark.dataset.row = String(rowIndex);
+    mark.style.top = `${centerY}px`;
+
+    if (showLabel) {
+        const label = document.createElement("span");
+        label.textContent = String(rowIndex + 1);
+        mark.appendChild(label);
+    }
+
+    const tick = document.createElement("span");
+    tick.className = "row-scale-tick";
+    mark.appendChild(tick);
+    return mark;
+}
+
+
 function renderRowScale(rowCount, scale) {
     if (!rowCount || !scale) {
         rowScale.hidden = true;
@@ -88,15 +114,15 @@ function renderRowScale(rowCount, scale) {
     const rowStepPx = ROW_GAP * scale;
     const firstCenterY = (CELL_HEIGHT / 2) * scale;
     const lastCenterY = ((rowCount - 1) * ROW_GAP + CELL_HEIGHT / 2) * scale;
-
-    rowScale.style.top = `${stageRect.top}px`;
-    rowScale.style.height = `${stageRect.height}px`;
-
     const mobileLayout = window.matchMedia("(max-width: 600px)").matches;
     const minSpacing = mobileLayout ? 22 : 26;
     const step = getScaleStep(rowStepPx, minSpacing);
     const activeRow = hoveredCell ? Number(hoveredCell.dataset.row) : -1;
+    // Extend the ruler spine slightly past the first and last row ticks.
     const overhang = Math.max(14, Math.min(28, CELL_HEIGHT * 0.35 * scale));
+
+    rowScale.style.top = `${stageRect.top}px`;
+    rowScale.style.height = `${stageRect.height}px`;
 
     const fragment = document.createDocumentFragment();
     const axis = document.createElement("div");
@@ -106,45 +132,22 @@ function renderRowScale(rowCount, scale) {
     fragment.appendChild(axis);
 
     let lastLabeledY = -Infinity;
-    const lastRowNumber = rowCount;
-
     for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
         const rowNumber = rowIndex + 1;
         const centerY = (rowIndex * ROW_GAP + CELL_HEIGHT / 2) * scale;
-        const isFirst = rowNumber === 1;
-        const isLast = rowNumber === lastRowNumber;
+        const isLast = rowNumber === rowCount;
         const isStepTick = step === 1
             || (step === 2 ? rowIndex % 2 === 0 : rowNumber % step === 0);
 
-        let showLabel = false;
-        if (isFirst || isStepTick || isLast) {
-            if (centerY - lastLabeledY >= minSpacing * 0.85) {
-                // Keep room for the final row label instead of crowding the tick right before it.
-                if (isLast || lastCenterY - centerY >= minSpacing * 0.85 || step === 1) {
-                    showLabel = true;
-                }
-            }
-        }
+        // Always keep row 1 and the final row labelled without crowding nearby step ticks.
+        const hasRoom = centerY - lastLabeledY >= minSpacing * 0.85
+            && (isLast || lastCenterY - centerY >= minSpacing * 0.85 || step === 1);
+        const showLabel = (rowNumber === 1 || isStepTick || isLast) && hasRoom;
 
         if (!showLabel && rowStepPx < 7) continue;
 
-        const mark = document.createElement("div");
-        mark.className = showLabel ? "row-scale-mark" : "row-scale-mark minor";
-        if (rowIndex === activeRow) mark.classList.add("is-active");
-        mark.dataset.row = String(rowIndex);
-        mark.style.top = `${centerY}px`;
-
-        if (showLabel) {
-            const label = document.createElement("span");
-            label.textContent = String(rowNumber);
-            mark.appendChild(label);
-            lastLabeledY = centerY;
-        }
-
-        const tick = document.createElement("span");
-        tick.className = "row-scale-tick";
-        mark.appendChild(tick);
-        fragment.appendChild(mark);
+        fragment.appendChild(buildScaleMark(rowIndex, centerY, showLabel, rowIndex === activeRow));
+        if (showLabel) lastLabeledY = centerY;
     }
 
     rowScale.replaceChildren(fragment);
@@ -152,10 +155,7 @@ function renderRowScale(rowCount, scale) {
 
 
 function syncScaleActiveRow(activeRow) {
-    rowScale.querySelectorAll(".temp-scale-mark").forEach(function (el) {
-        el.remove();
-    });
-    rowScale.querySelectorAll(".temp-scale-label").forEach(function (el) {
+    rowScale.querySelectorAll(".temp-scale-mark, .temp-scale-label").forEach(function (el) {
         el.remove();
     });
     rowScale.querySelectorAll(".row-scale-mark.temp-hidden").forEach(function (el) {
@@ -169,16 +169,13 @@ function syncScaleActiveRow(activeRow) {
     let current = rowScale.querySelector(`.row-scale-mark[data-row="${activeRow}"]`);
     if (!current) {
         const centerY = (activeRow * ROW_GAP + CELL_HEIGHT / 2) * currentTriangleScale;
-        current = document.createElement("div");
-        current.className = "row-scale-mark temp-scale-mark";
-        current.dataset.row = String(activeRow);
-        current.style.top = `${centerY}px`;
-        const tick = document.createElement("span");
-        tick.className = "row-scale-tick";
-        current.appendChild(tick);
+        current = buildScaleMark(activeRow, centerY, false, false);
+        current.classList.remove("minor");
+        current.classList.add("temp-scale-mark");
         rowScale.appendChild(current);
     }
 
+    // Temporarily reveal and isolate the active row number when dense scaling hid its label.
     if (current.classList.contains("minor") || current.classList.contains("temp-scale-mark")) {
         const label = document.createElement("span");
         label.className = "temp-scale-label";
@@ -188,8 +185,7 @@ function syncScaleActiveRow(activeRow) {
         const activeTop = Number.parseFloat(current.style.top);
         rowScale.querySelectorAll(".row-scale-mark").forEach(function (mark) {
             if (mark === current) return;
-            const markTop = Number.parseFloat(mark.style.top);
-            if (Math.abs(markTop - activeTop) < 28) {
+            if (Math.abs(Number.parseFloat(mark.style.top) - activeTop) < 28) {
                 mark.classList.add("temp-hidden");
             }
         });
@@ -271,14 +267,18 @@ function getCellFontSize(value) {
 }
 
 
-function getHoverScaleForCell(cell) {
+function getCellValue(cell) {
+    if (cell.dataset.value !== undefined) return cell.dataset.value;
+
     const row = Number(cell.dataset.row);
     const column = Number(cell.dataset.column);
-    const value = cell.dataset.value
-        || (triangleData[row] && triangleData[row][column])
-        || cell.textContent
-        || "";
-    const digits = String(value).length;
+    return triangleData[row] && triangleData[row][column];
+}
+
+
+function getHoverScaleForCell(cell) {
+    const value = getCellValue(cell);
+    const digits = value === undefined ? 0 : String(value).length;
 
     let digitScale = 1.10;
     if (digits >= 10) digitScale = 1.38;
@@ -308,6 +308,11 @@ function markCellRevealed(cell, value) {
 }
 
 
+function getShowCell(target) {
+    return target && target.closest ? target.closest(".cell.show") : null;
+}
+
+
 function isHoverableCell(cell) {
     return Boolean(
         cell
@@ -320,9 +325,7 @@ function isHoverableCell(cell) {
 function applyCellPreview(cell) {
     if (cell.classList.contains("has-value")) return;
 
-    const row = Number(cell.dataset.row);
-    const column = Number(cell.dataset.column);
-    const value = triangleData[row] && triangleData[row][column];
+    const value = getCellValue(cell);
     if (value === undefined) return;
 
     cell.dataset.preview = "true";
@@ -384,12 +387,12 @@ function applyNeighborDisplacement(activeCell, hoverScale, parentScales) {
     hoveredParents.forEach(function (parentCell, index) {
         maxParentRadius = Math.max(maxParentRadius, halfWidth * parentScales[index]);
     });
+    // Align enlarged parents along the 60-degree hex edge so all three stay flush.
     const parentTargetY = -(childRadius + 0.5 * maxParentRadius) / 0.866025;
     const parentLift = -ROW_GAP - parentTargetY;
 
     hoveredParents.forEach(function (parentCell, index) {
-        const parentScale = parentScales[index];
-        const parentPushX = halfWidth * (parentScale - 1);
+        const parentPushX = halfWidth * (parentScales[index] - 1);
         const isLeftParent = Number.parseFloat(parentCell.style.left) < centerLeft;
 
         parentCell.classList.add("hover-settled");
@@ -398,7 +401,7 @@ function applyNeighborDisplacement(activeCell, hoverScale, parentScales) {
         displacedCells.push(parentCell);
     });
 
-    // Only gently nudge the immediate 1-tile neighbors around the active tile.
+    // Restrict subtle neighbor nudging to the immediate 1-tile ring (distance <= 96px).
     const neighborPush = Math.min(7, childPush);
     const startRow = Math.max(0, activeRow - 1);
     const endRow = Math.min(cells.length - 1, activeRow + 1);
@@ -560,6 +563,13 @@ async function revealRow(data, row, animationNumberAtStart) {
 }
 
 
+function finishEdgeCell(cell, value) {
+    cell.classList.add("cyan");
+    setCellText(cell, value);
+    markCellRevealed(cell, value);
+}
+
+
 async function buildTriangle(rowCount) {
     // A new build makes older animation steps stop.
     const thisAnimation = ++animationNumber;
@@ -575,14 +585,9 @@ async function buildTriangle(rowCount) {
         const firstCell = getCell(row, 0);
         const lastCell = getCell(row, row);
 
-        firstCell.classList.add("cyan");
-        setCellText(firstCell, data[row][0]);
-        markCellRevealed(firstCell, data[row][0]);
-
+        finishEdgeCell(firstCell, data[row][0]);
         if (lastCell !== firstCell) {
-            lastCell.classList.add("cyan");
-            setCellText(lastCell, data[row][row]);
-            markCellRevealed(lastCell, data[row][row]);
+            finishEdgeCell(lastCell, data[row][row]);
         }
 
         await wait(DEFAULT_STEP);
@@ -696,8 +701,15 @@ function submitRows(event, input, error, isFirstBuild) {
 
 
 function updateSpeed() {
+    const minSpeed = Number(speedInput.min);
+    const maxSpeed = Number(speedInput.max);
     const speed = getSpeed();
+    const progress = ((speed - minSpeed) / (maxSpeed - minSpeed)) * 100;
+
     speedValue.textContent = `${speed.toFixed(2)}x`;
+    speedInput.style.setProperty("--speed-progress", `${Math.max(0, Math.min(100, progress))}%`);
+    speedDecrease.disabled = speed <= minSpeed;
+    speedIncrease.disabled = speed >= maxSpeed;
     document.documentElement.style.setProperty(
         "--animation-duration",
         `${350 / speed}ms`
@@ -709,6 +721,90 @@ function updateSpeed() {
 }
 
 
+function stepSpeed(direction) {
+    const minSpeed = Number(speedInput.min);
+    const maxSpeed = Number(speedInput.max);
+    const base = targetSpeed !== null ? targetSpeed : getSpeed();
+    let delta;
+
+    if (direction > 0) {
+        delta = base < 1 ? 0.25 : base < 4 ? 0.5 : 1;
+    } else {
+        delta = base <= 1 ? 0.25 : base <= 4 ? 0.5 : 1;
+    }
+
+    const next = Math.max(minSpeed, Math.min(maxSpeed, Math.round((base + direction * delta) * 100) / 100));
+    targetSpeed = next;
+    cancelAnimationFrame(speedAnimationFrame);
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        speedInput.value = String(next);
+        targetSpeed = null;
+        updateSpeed();
+        return;
+    }
+
+    const startValue = getSpeed();
+    const startTime = performance.now();
+    const duration = 160;
+
+    function tick(now) {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        speedInput.value = String(startValue + (next - startValue) * eased);
+        updateSpeed();
+
+        if (progress < 1) {
+            speedAnimationFrame = requestAnimationFrame(tick);
+        } else {
+            speedInput.value = String(next);
+            targetSpeed = null;
+            updateSpeed();
+        }
+    }
+
+    speedAnimationFrame = requestAnimationFrame(tick);
+}
+
+
+function applyTheme(theme) {
+    const isLight = theme === "light";
+    if (isLight) {
+        document.documentElement.dataset.theme = "light";
+    } else {
+        delete document.documentElement.dataset.theme;
+    }
+
+    themeToggle.setAttribute("aria-pressed", String(isLight));
+    themeToggle.setAttribute(
+        "aria-label",
+        isLight ? "Switch to dark mode" : "Switch to light mode"
+    );
+}
+
+
+function initTheme() {
+    let savedTheme = null;
+    try {
+        savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    } catch (_) {
+        // Ignore storage errors in restricted browsing contexts.
+    }
+    applyTheme(savedTheme === "light" ? "light" : "dark");
+}
+
+
+function toggleTheme() {
+    const nextTheme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    applyTheme(nextTheme);
+    try {
+        localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch (_) {
+        // Ignore storage errors in restricted browsing contexts.
+    }
+}
+
+
 initialForm.addEventListener("submit", function (event) {
     submitRows(event, initialInput, initialError, true);
 });
@@ -717,21 +813,30 @@ rowsForm.addEventListener("submit", function (event) {
     submitRows(event, rowsInput, rowsError, false);
 });
 
-speedInput.addEventListener("input", updateSpeed);
+speedInput.addEventListener("input", function () {
+    cancelAnimationFrame(speedAnimationFrame);
+    targetSpeed = null;
+    updateSpeed();
+});
+speedDecrease.addEventListener("click", function () {
+    stepSpeed(-1);
+});
+speedIncrease.addEventListener("click", function () {
+    stepSpeed(1);
+});
+themeToggle.addEventListener("click", toggleTheme);
 window.addEventListener("resize", resizeTriangle);
 document.addEventListener("pointerdown", function (event) {
     lastPointerType = event.pointerType;
 });
 triangle.addEventListener("pointerover", function (event) {
     if (event.pointerType !== "mouse") return;
-    const cell = event.target.closest(".cell.show");
+    const cell = getShowCell(event.target);
     if (cell) setHoveredCell(cell);
 });
 triangle.addEventListener("pointerout", function (event) {
     if (event.pointerType !== "mouse") return;
-    const nextCell = event.relatedTarget && event.relatedTarget.closest
-        ? event.relatedTarget.closest(".cell.show")
-        : null;
+    const nextCell = getShowCell(event.relatedTarget);
     if (nextCell === hoveredCell) return;
     if (nextCell) {
         setHoveredCell(nextCell);
@@ -742,17 +847,14 @@ triangle.addEventListener("pointerout", function (event) {
     clearHoverTimer = setTimeout(clearHoveredCell, 45);
 });
 triangle.addEventListener("focusin", function (event) {
-    const cell = event.target.closest(".cell.show");
+    const cell = getShowCell(event.target);
     if (cell) setHoveredCell(cell);
 });
 triangle.addEventListener("focusout", function (event) {
-    const nextCell = event.relatedTarget && event.relatedTarget.closest
-        ? event.relatedTarget.closest(".cell.show")
-        : null;
-    if (!nextCell) clearHoveredCell();
+    if (!getShowCell(event.relatedTarget)) clearHoveredCell();
 });
 document.addEventListener("click", function (event) {
-    const cell = event.target.closest(".cell.show");
+    const cell = getShowCell(event.target);
     if (!cell) {
         if (lastPointerType !== "mouse") clearHoveredCell();
         return;
@@ -769,4 +871,5 @@ document.addEventListener("keydown", function (event) {
         clearHoveredCell();
     }
 });
+initTheme();
 updateSpeed();
