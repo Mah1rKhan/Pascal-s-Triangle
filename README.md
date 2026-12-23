@@ -20,3 +20,4 @@ animation still in progress.
 
 Each value is a binomial coefficient, calculated iteratively and rounded to
 avoid floating-point drift.
+# Pascal-s-Triangle
