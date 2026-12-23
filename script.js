@@ -1,5 +1,6 @@
 const triangle = document.getElementById("triangle");
 const triangleStage = document.querySelector(".triangle-stage");
+const rowScale = document.getElementById("row-scale");
 const initialForm = document.getElementById("initial-form");
 const initialInput = document.getElementById("initial-rows");
 const initialError = document.getElementById("initial-error");
@@ -58,6 +59,107 @@ function getCombination(row, column) {
 }
 
 
+function getScaleStep(rowStepPx, minSpacing) {
+    if (rowStepPx >= minSpacing) return 1;
+
+    let multiplier = 1;
+    while (true) {
+        const candidates = [2 * multiplier, 5 * multiplier, 10 * multiplier];
+        for (let i = 0; i < candidates.length; i++) {
+            if (candidates[i] * rowStepPx >= minSpacing) return candidates[i];
+        }
+        multiplier *= 10;
+    }
+}
+
+
+function renderRowScale(rowCount, scale) {
+    if (!rowCount || !scale) {
+        rowScale.hidden = true;
+        rowScale.replaceChildren();
+        document.body.classList.remove("has-row-scale");
+        return;
+    }
+
+    document.body.classList.add("has-row-scale");
+    rowScale.hidden = false;
+
+    const stageRect = triangleStage.getBoundingClientRect();
+    const rowStepPx = ROW_GAP * scale;
+    const firstCenterY = (CELL_HEIGHT / 2) * scale;
+    const lastCenterY = ((rowCount - 1) * ROW_GAP + CELL_HEIGHT / 2) * scale;
+
+    rowScale.style.top = `${stageRect.top}px`;
+    rowScale.style.height = `${stageRect.height}px`;
+
+    const mobileLayout = window.matchMedia("(max-width: 600px)").matches;
+    const minSpacing = mobileLayout ? 18 : 22;
+    const step = getScaleStep(rowStepPx, minSpacing);
+    const activeRow = hoveredCell ? Number(hoveredCell.dataset.row) : -1;
+
+    const fragment = document.createDocumentFragment();
+    const axis = document.createElement("div");
+    axis.className = "row-scale-axis";
+    axis.style.top = `${firstCenterY}px`;
+    axis.style.height = `${Math.max(0, lastCenterY - firstCenterY)}px`;
+    fragment.appendChild(axis);
+
+    let lastLabeledY = -Infinity;
+    const lastRowNumber = rowCount;
+
+    for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+        const rowNumber = rowIndex + 1;
+        const centerY = (rowIndex * ROW_GAP + CELL_HEIGHT / 2) * scale;
+        const isFirst = rowNumber === 1;
+        const isLast = rowNumber === lastRowNumber;
+        const isStepTick = step === 1
+            || (step === 2 ? rowIndex % 2 === 0 : rowNumber % step === 0);
+
+        let showLabel = false;
+        if (isFirst || isStepTick || isLast) {
+            if (centerY - lastLabeledY >= minSpacing * 0.85) {
+                // Keep room for the final row label instead of crowding the tick right before it.
+                if (isLast || lastCenterY - centerY >= minSpacing * 0.85 || step === 1) {
+                    showLabel = true;
+                }
+            }
+        }
+
+        if (!showLabel && rowStepPx < 7) continue;
+
+        const mark = document.createElement("div");
+        mark.className = showLabel ? "row-scale-mark" : "row-scale-mark minor";
+        if (rowIndex === activeRow) mark.classList.add("is-active");
+        mark.dataset.row = String(rowIndex);
+        mark.style.top = `${centerY}px`;
+
+        if (showLabel) {
+            const label = document.createElement("span");
+            label.textContent = String(rowNumber);
+            mark.appendChild(label);
+            lastLabeledY = centerY;
+        }
+
+        const tick = document.createElement("span");
+        tick.className = "row-scale-tick";
+        mark.appendChild(tick);
+        fragment.appendChild(mark);
+    }
+
+    rowScale.replaceChildren(fragment);
+}
+
+
+function syncScaleActiveRow(activeRow) {
+    const previous = rowScale.querySelector(".row-scale-mark.is-active");
+    if (previous) previous.classList.remove("is-active");
+    if (activeRow < 0) return;
+
+    const current = rowScale.querySelector(`.row-scale-mark[data-row="${activeRow}"]`);
+    if (current) current.classList.add("is-active");
+}
+
+
 function createTriangle(data) {
     clearHoveredCell();
     triangle.innerHTML = "";
@@ -96,7 +198,7 @@ function resizeTriangle() {
     if (!width || !height) return;
 
     const mobileLayout = window.matchMedia("(max-width: 600px)").matches;
-    const availableWidth = Math.max(1, window.innerWidth - (mobileLayout ? 24 : 32));
+    const availableWidth = Math.max(1, window.innerWidth - (mobileLayout ? 68 : 100));
     const availableHeight = Math.max(1, window.innerHeight - (mobileLayout ? 200 : 80));
     const scale = Math.min(1, availableWidth / width, availableHeight / height);
 
@@ -107,6 +209,8 @@ function resizeTriangle() {
     // Keep hover zoom subtle on normal views and readable on dense triangles.
     currentHoverScale = Math.min(1.26, Math.max(1.16, 0.45 / scale));
     triangle.style.setProperty("--hover-scale", String(currentHoverScale));
+
+    renderRowScale(triangleData.length, scale);
 }
 
 
@@ -201,6 +305,7 @@ function clearHoveredCell() {
     displacedCells = [];
 
     triangle.classList.remove("has-hover");
+    syncScaleActiveRow(-1);
 }
 
 
@@ -286,6 +391,7 @@ function setHoveredCell(cell) {
     }
 
     applyNeighborDisplacement(cell);
+    syncScaleActiveRow(row);
 }
 
 

@@ -2,8 +2,13 @@
     box-sizing: border-box;
 }
 
+html,
 body {
     margin: 0;
+    overflow-x: hidden;
+}
+
+body {
     min-height: 100vh;
     min-height: 100svh;
 
@@ -12,12 +17,75 @@ body {
     align-items: center;
 
     background-color: black;
-    overflow-x: hidden;
+}
+
+body.has-row-scale {
+    padding-left: 64px;
+    padding-right: 12px;
 }
 
 .triangle-stage {
     position: relative;
     flex: none;
+}
+
+.row-scale[hidden] {
+    display: none;
+}
+
+.row-scale {
+    position: fixed;
+    left: 16px;
+    width: 48px;
+    z-index: 1;
+    pointer-events: none;
+    user-select: none;
+    font-family: Arial, sans-serif;
+}
+
+.row-scale-axis {
+    position: absolute;
+    right: 0;
+    width: 1px;
+    background-color: #363636;
+}
+
+.row-scale-mark {
+    position: absolute;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    transform: translateY(-50%);
+    color: #8f8f8f;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transition: color 180ms ease, opacity 180ms ease;
+}
+
+.row-scale-tick {
+    display: block;
+    width: 6px;
+    height: 1px;
+    background-color: #4f4f4f;
+    transition: background-color 180ms ease, width 180ms ease;
+}
+
+.row-scale-mark.minor .row-scale-tick {
+    width: 4px;
+    background-color: #363636;
+}
+
+.row-scale-mark.is-active {
+    color: #20e6f2;
+    font-weight: 700;
+}
+
+.row-scale-mark.is-active .row-scale-tick {
+    width: 9px;
+    background-color: #20e6f2;
 }
 
 #triangle {
@@ -327,6 +395,21 @@ body {
 }
 
 @media (max-width: 600px) {
+    body.has-row-scale {
+        padding-left: 48px;
+        padding-right: 8px;
+    }
+
+    .row-scale {
+        left: 8px;
+        width: 40px;
+    }
+
+    .row-scale-mark {
+        gap: 4px;
+        font-size: 11px;
+    }
+
     .row-form {
         width: calc(100vw - 24px);
         padding: 16px;
