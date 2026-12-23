@@ -9,6 +9,10 @@ const rowsError = document.getElementById("rows-error");
 const speedInput = document.getElementById("speed");
 const speedValue = document.getElementById("speed-value");
 let cells = [];
+let triangleData = [];
+let hoveredCell = null;
+let hoveredParents = [];
+let lastPointerType = "";
 
 const CELL_WIDTH = 80;
 const CELL_HEIGHT = 92.38;
@@ -52,7 +56,9 @@ function getCombination(row, column) {
 
 
 function createTriangle(data) {
+    clearHoveredCell();
     triangle.innerHTML = "";
+    triangleData = data;
     cells = data.map(function (row) {
         return new Array(row.length);
     });
@@ -67,6 +73,8 @@ function createTriangle(data) {
                 + columnIndex * CELL_WIDTH;
 
             cell.className = "cell";
+            cell.dataset.row = String(rowIndex);
+            cell.dataset.column = String(columnIndex);
             cell.style.left = `${left}px`;
             cell.style.top = `${rowIndex * ROW_GAP}px`;
             cell.appendChild(number);
@@ -92,6 +100,12 @@ function resizeTriangle() {
     triangle.style.transform = `scale(${scale})`;
     triangleStage.style.width = `${width * scale}px`;
     triangleStage.style.height = `${height * scale}px`;
+
+    // Keep hover zoom readable on dense triangles without overlapping parent numbers.
+    const hoverScale = Math.min(1.45, Math.max(1.22, 0.55 / scale));
+    const parentHoverScale = Math.min(1.18, Math.max(1.08, hoverScale * 0.85));
+    triangle.style.setProperty("--hover-scale", String(hoverScale));
+    triangle.style.setProperty("--parent-hover-scale", String(parentHoverScale));
 }
 
 
@@ -102,6 +116,109 @@ function getCell(row, column) {
 
 function setCellText(cell, text) {
     cell.querySelector("span").textContent = text;
+}
+
+
+function getCellFontSize(value) {
+    const length = String(value).length;
+    if (length <= 2) return 30;
+    if (length === 3) return 24;
+    if (length === 4) return 19;
+    if (length <= 6) return 15;
+    if (length <= 9) return 11;
+    return 9;
+}
+
+
+function markCellRevealed(cell, value) {
+    const row = Number(cell.dataset.row);
+    const column = Number(cell.dataset.column);
+
+    delete cell.dataset.preview;
+    cell.dataset.value = String(value);
+    cell.style.setProperty("--cell-font-size", `${getCellFontSize(value)}px`);
+    cell.classList.add("has-value");
+    cell.tabIndex = 0;
+    cell.setAttribute("aria-label", `Row ${row + 1}, Tile ${column + 1}, value ${value}`);
+}
+
+
+function isHoverableCell(cell) {
+    return Boolean(
+        cell
+        && cell.classList.contains("show")
+        && !cell.classList.contains("calculating")
+    );
+}
+
+
+function applyCellPreview(cell) {
+    if (cell.classList.contains("has-value")) return;
+
+    const row = Number(cell.dataset.row);
+    const column = Number(cell.dataset.column);
+    const value = triangleData[row] && triangleData[row][column];
+    if (value === undefined) return;
+
+    cell.dataset.preview = "true";
+    cell.style.setProperty("--cell-font-size", `${getCellFontSize(value)}px`);
+    setCellText(cell, value);
+}
+
+
+function restoreCellPreview(cell) {
+    if (cell.dataset.preview !== "true") return;
+
+    delete cell.dataset.preview;
+    if (!cell.classList.contains("has-value")) {
+        cell.style.removeProperty("--cell-font-size");
+        setCellText(cell, "");
+    }
+}
+
+
+function clearHoveredCell() {
+    if (hoveredCell) {
+        hoveredCell.classList.remove("hover-active");
+        restoreCellPreview(hoveredCell);
+        hoveredCell = null;
+    }
+
+    hoveredParents.forEach(function (parentCell) {
+        parentCell.classList.remove("hover-parent");
+        restoreCellPreview(parentCell);
+    });
+    hoveredParents = [];
+    triangle.classList.remove("has-hover");
+}
+
+
+function setHoveredCell(cell) {
+    if (!isHoverableCell(cell)) {
+        clearHoveredCell();
+        return;
+    }
+    if (cell === hoveredCell) return;
+
+    clearHoveredCell();
+
+    const row = Number(cell.dataset.row);
+    const column = Number(cell.dataset.column);
+
+    hoveredCell = cell;
+    cell.classList.add("hover-settled", "hover-active");
+    applyCellPreview(cell);
+    triangle.classList.add("has-hover");
+
+    if (row > 0 && column > 0 && column < row) {
+        [getCell(row - 1, column - 1), getCell(row - 1, column)].forEach(function (parentCell) {
+            if (isHoverableCell(parentCell)) {
+                parentCell.classList.add("hover-settled", "hover-parent");
+                applyCellPreview(parentCell);
+                hoveredParents.push(parentCell);
+            }
+        });
+    }
 }
 
 
@@ -209,10 +326,12 @@ async function buildTriangle(rowCount) {
 
         firstCell.classList.add("cyan");
         setCellText(firstCell, data[row][0]);
+        markCellRevealed(firstCell, data[row][0]);
 
         if (lastCell !== firstCell) {
             lastCell.classList.add("cyan");
             setCellText(lastCell, data[row][row]);
+            markCellRevealed(lastCell, data[row][row]);
         }
 
         await wait(DEFAULT_STEP);
@@ -245,6 +364,11 @@ async function buildTriangle(rowCount) {
                 rightValue,
                 operandOffset
             );
+            if (currentCell === hoveredCell) {
+                clearHoveredCell();
+            } else {
+                restoreCellPreview(currentCell);
+            }
             currentCell.classList.add("green", "calculating");
             const operator = createPlus(currentCell);
             currentCell.style.setProperty("--operand-font-size", `${operandFontSize}px`);
@@ -273,6 +397,7 @@ async function buildTriangle(rowCount) {
             result.textContent = data[row][column];
             result.className = "result";
             currentCell.appendChild(result);
+            markCellRevealed(currentCell, data[row][column]);
             await wait(DEFAULT_STEP);
 
             leftParent.classList.remove("orange");
@@ -343,4 +468,49 @@ rowsForm.addEventListener("submit", function (event) {
 
 speedInput.addEventListener("input", updateSpeed);
 window.addEventListener("resize", resizeTriangle);
+document.addEventListener("pointerdown", function (event) {
+    lastPointerType = event.pointerType;
+});
+triangle.addEventListener("pointerover", function (event) {
+    if (event.pointerType !== "mouse") return;
+    const cell = event.target.closest(".cell.show");
+    if (cell) setHoveredCell(cell);
+});
+triangle.addEventListener("pointerout", function (event) {
+    if (event.pointerType !== "mouse") return;
+    const nextCell = event.relatedTarget && event.relatedTarget.closest
+        ? event.relatedTarget.closest(".cell.show")
+        : null;
+    if (nextCell !== hoveredCell) {
+        setHoveredCell(nextCell);
+    }
+});
+triangle.addEventListener("focusin", function (event) {
+    const cell = event.target.closest(".cell.show");
+    if (cell) setHoveredCell(cell);
+});
+triangle.addEventListener("focusout", function (event) {
+    const nextCell = event.relatedTarget && event.relatedTarget.closest
+        ? event.relatedTarget.closest(".cell.show")
+        : null;
+    if (!nextCell) clearHoveredCell();
+});
+document.addEventListener("click", function (event) {
+    const cell = event.target.closest(".cell.show");
+    if (!cell) {
+        if (lastPointerType !== "mouse") clearHoveredCell();
+        return;
+    }
+    if (lastPointerType === "mouse") return;
+    if (cell === hoveredCell) {
+        clearHoveredCell();
+    } else {
+        setHoveredCell(cell);
+    }
+});
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+        clearHoveredCell();
+    }
+});
 updateSpeed();

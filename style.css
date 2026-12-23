@@ -121,6 +121,7 @@ body {
     align-items: center;
 
     background-color: black;
+    pointer-events: none;
 
     clip-path: polygon(50% 0%,
             100% 25%,
@@ -130,7 +131,7 @@ body {
             0% 25%);
 
     font-family: Arial, sans-serif;
-    font-size: var(--operand-font-size, 30px);
+    font-size: var(--operand-font-size, var(--cell-font-size, 30px));
     color: black;
 
     opacity: 0;
@@ -140,6 +141,32 @@ body {
         background-color var(--animation-duration, 350ms) ease,
         transform var(--animation-duration, 350ms) ease,
         opacity var(--animation-duration, 350ms) ease;
+}
+
+.cell.show {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cell.calculating {
+    pointer-events: none;
+    cursor: default;
+}
+
+.cell.has-value,
+.cell.hover-settled {
+    transition:
+        background-color var(--animation-duration, 350ms) ease,
+        transform 200ms cubic-bezier(0.22, 1.28, 0.36, 1),
+        opacity 180ms ease;
+}
+
+.cell.show:focus-visible {
+    outline: none;
 }
 
 .cell::before {
@@ -164,6 +191,10 @@ body {
 .cell span {
     position: relative;
     z-index: 1;
+    max-width: 88%;
+    text-align: center;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
 }
 
 .falling-number {
@@ -232,7 +263,7 @@ body {
 
 .result {
     display: inline-block;
-    font-size: 30px;
+    font-size: var(--cell-font-size, 30px);
     animation: result-arrival var(--animation-duration, 350ms) ease both;
 }
 
@@ -267,6 +298,36 @@ body {
 
 .calculating {
     transform: scale(1);
+}
+
+#triangle.has-hover .cell.show:not(.hover-active):not(.hover-parent) {
+    opacity: 0.28;
+}
+
+.cell.hover-parent {
+    z-index: 3;
+    opacity: 1;
+    transform: scale(var(--parent-hover-scale, 1.12));
+}
+
+.cell.hover-active {
+    z-index: 4;
+    opacity: 1;
+    transform: scale(var(--hover-scale, 1.28));
+}
+
+.cell.hover-parent::before,
+.cell.hover-active::before {
+    background-color: #20e6f2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cell.has-value,
+    .cell.hover-settled {
+        transition:
+            background-color var(--animation-duration, 350ms) ease,
+            opacity 0ms linear;
+    }
 }
 
 @media (max-width: 600px) {
