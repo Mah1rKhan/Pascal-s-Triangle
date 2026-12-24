@@ -19,3 +19,4 @@ short screens, and starting a new build cancels any animation in progress.
 - `index.html` — page structure and controls
 - `style.css` — layout, themes, responsive styling, and animation effects
 - `script.js` — exact `BigInt` row calculation, validation, hover logic, and animation
+- `logo.png` — transparent browser tab icon

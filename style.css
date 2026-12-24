@@ -364,13 +364,11 @@ body.has-row-scale {
     height: 4px;
     margin: 0;
     border-radius: 999px;
-    background: linear-gradient(
-        to right,
-        var(--accent-soft) 0%,
-        var(--accent-ink) var(--speed-progress, 9%),
-        var(--track-bg) var(--speed-progress, 9%),
-        var(--track-bg) 100%
-    );
+    background: linear-gradient(to right,
+            var(--accent-soft) 0%,
+            var(--accent-ink) var(--speed-progress, 9%),
+            var(--track-bg) var(--speed-progress, 9%),
+            var(--track-bg) 100%);
     cursor: pointer;
     touch-action: manipulation;
 }
@@ -626,6 +624,7 @@ body.has-row-scale {
 
 /* Reduced motion & mobile responsiveness */
 @media (prefers-reduced-motion: reduce) {
+
     body,
     .github-link,
     .theme-toggle,
@@ -644,6 +643,7 @@ body.has-row-scale {
 }
 
 @media (max-width: 600px) {
+
     .github-link,
     .theme-toggle {
         top: max(16px, env(safe-area-inset-top));
