@@ -1,3 +1,4 @@
+/* Theme tokens */
 :root {
     color-scheme: dark;
     --bg: #000000;
@@ -73,11 +74,12 @@
     --toggle-border: rgba(42, 45, 52, 0.24);
 }
 
+/* Base layout */
 * {
     box-sizing: border-box;
 }
 
-/* Prevent wide unscaled triangle layouts from triggering mobile horizontal zoom-out. */
+/* Prevent wide unscaled triangles from triggering mobile horizontal zoom-out. */
 html,
 body {
     margin: 0;
@@ -87,12 +89,11 @@ body {
 body {
     min-height: 100vh;
     min-height: 100svh;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     background-color: var(--bg);
+    font-family: Arial, sans-serif;
     transition: background-color 240ms ease;
 }
 
@@ -101,19 +102,17 @@ body.has-row-scale {
     padding-right: 16px;
 }
 
+/* Top utility icons */
 .github-link,
 .theme-toggle {
     position: fixed;
     top: 20px;
     z-index: 4;
-
     width: 40px;
     height: 40px;
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
     background: transparent;
     color: var(--icon-color);
     cursor: pointer;
@@ -151,10 +150,7 @@ body.has-row-scale {
     flex: none;
 }
 
-.icon-moon {
-    display: none;
-}
-
+.icon-moon,
 :root[data-theme="light"] .icon-sun {
     display: none;
 }
@@ -163,15 +159,7 @@ body.has-row-scale {
     display: block;
 }
 
-.triangle-stage {
-    position: relative;
-    flex: none;
-}
-
-.row-scale[hidden] {
-    display: none;
-}
-
+/* Row scale */
 .row-scale {
     position: fixed;
     left: 16px;
@@ -179,7 +167,6 @@ body.has-row-scale {
     z-index: 1;
     pointer-events: none;
     user-select: none;
-    font-family: Arial, sans-serif;
 }
 
 .row-scale-axis {
@@ -238,26 +225,16 @@ body.has-row-scale {
     background-color: var(--accent-ink);
 }
 
-#triangle {
-    position: absolute;
-    top: 0;
-    left: 0;
-    transform-origin: top left;
-}
-
+/* Floating control panels */
 .row-form {
     position: fixed;
     z-index: 2;
-
     width: min(420px, calc(100vw - 32px));
     padding: 18px 20px;
-
     background-color: var(--panel-bg);
     backdrop-filter: blur(10px);
     border: 1px solid var(--panel-border);
     border-radius: 12px;
-
-    font-family: Arial, sans-serif;
     color: var(--text);
     transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease;
 }
@@ -273,37 +250,35 @@ body.has-row-scale {
     gap: 8px;
 }
 
-.row-form input[type="number"],
-.row-form button {
+.form-controls input[type="number"],
+.form-controls button {
     min-height: 38px;
     padding: 6px 12px;
-
     border-radius: 6px;
     font: inherit;
 }
 
-.row-form input[type="number"] {
+.form-controls input[type="number"] {
     width: 100%;
     min-width: 0;
-
     background-color: var(--input-bg);
     border: 1px solid var(--input-border);
     color: var(--text);
     transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, color 240ms ease;
 }
 
-.row-form input[type="number"]::placeholder {
+.form-controls input[type="number"]::placeholder {
     color: var(--placeholder-color);
 }
 
-.row-form input[type="number"]:focus-visible {
+.form-controls input[type="number"]:focus-visible {
     background-color: var(--input-bg-focus);
     border-color: var(--accent-ink);
     box-shadow: 0 0 0 2px var(--accent-ring);
     outline: none;
 }
 
-.row-form button {
+.form-controls button {
     background-color: var(--accent-btn-bg);
     border: 1px solid var(--accent-btn-border);
     color: var(--accent-btn-text);
@@ -312,8 +287,8 @@ body.has-row-scale {
     transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 200ms ease;
 }
 
-.row-form button:hover,
-.row-form button:focus-visible {
+.form-controls button:hover,
+.form-controls button:focus-visible {
     background-color: var(--accent);
     border-color: var(--accent-ink);
     box-shadow: 0 0 12px var(--accent-glow);
@@ -345,46 +320,40 @@ body.has-row-scale {
     gap: 10px;
 }
 
-.speed-control .speed-step-btn {
+.speed-step-btn {
     flex: none;
     width: 28px;
     height: 28px;
-    min-height: 28px;
     padding: 0;
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
     background: transparent;
     border: none;
-    box-shadow: none;
+    border-radius: 6px;
     color: var(--icon-step-color);
+    font: inherit;
     font-size: 20px;
-    font-weight: 400;
     line-height: 1;
+    cursor: pointer;
     touch-action: manipulation;
     transition: color 180ms ease, filter 180ms ease, transform 140ms ease;
 }
 
-.speed-control .speed-step-btn:hover:not(:disabled),
-.speed-control .speed-step-btn:focus-visible:not(:disabled) {
-    background: transparent;
-    border: none;
-    box-shadow: none;
+.speed-step-btn:hover:not(:disabled),
+.speed-step-btn:focus-visible:not(:disabled) {
     color: var(--accent-ink);
     filter: drop-shadow(0 0 6px var(--accent-glow));
     outline: none;
 }
 
-.speed-control .speed-step-btn:active:not(:disabled) {
+.speed-step-btn:active:not(:disabled) {
     transform: scale(0.88);
 }
 
-.speed-control .speed-step-btn:disabled {
+.speed-step-btn:disabled {
     opacity: 0.3;
     cursor: default;
-    filter: none;
 }
 
 .speed-control input[type="range"] {
@@ -394,7 +363,6 @@ body.has-row-scale {
     min-width: 0;
     height: 4px;
     margin: 0;
-
     border-radius: 999px;
     background: linear-gradient(
         to right,
@@ -405,13 +373,13 @@ body.has-row-scale {
     );
     cursor: pointer;
     touch-action: manipulation;
-    transition: filter 180ms ease;
 }
 
 .speed-control input[type="range"]:focus-visible {
     outline: none;
 }
 
+/* Keep vendor thumb pseudo-elements in separate rules so browsers don't drop the ruleset. */
 .speed-control input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
@@ -420,9 +388,7 @@ body.has-row-scale {
     border-radius: 50%;
     background-color: var(--thumb-bg);
     border: 2px solid var(--accent-ink);
-    box-shadow:
-        0 0 0 3px var(--accent-ring),
-        0 0 10px var(--accent-glow);
+    box-shadow: 0 0 0 3px var(--accent-ring), 0 0 10px var(--accent-glow);
     transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 240ms ease;
 }
 
@@ -432,9 +398,7 @@ body.has-row-scale {
     border-radius: 50%;
     background-color: var(--thumb-bg);
     border: 2px solid var(--accent-ink);
-    box-shadow:
-        0 0 0 3px var(--accent-ring),
-        0 0 10px var(--accent-glow);
+    box-shadow: 0 0 0 3px var(--accent-ring), 0 0 10px var(--accent-glow);
     transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 240ms ease;
 }
 
@@ -442,18 +406,14 @@ body.has-row-scale {
 .speed-control input[type="range"]:active::-webkit-slider-thumb,
 .speed-control input[type="range"]:focus-visible::-webkit-slider-thumb {
     transform: scale(1.22);
-    box-shadow:
-        0 0 0 6px var(--accent-ring-strong),
-        0 0 16px var(--accent-glow);
+    box-shadow: 0 0 0 6px var(--accent-ring-strong), 0 0 16px var(--accent-glow);
 }
 
 .speed-control input[type="range"]:hover::-moz-range-thumb,
 .speed-control input[type="range"]:active::-moz-range-thumb,
 .speed-control input[type="range"]:focus-visible::-moz-range-thumb {
     transform: scale(1.22);
-    box-shadow:
-        0 0 0 6px var(--accent-ring-strong),
-        0 0 16px var(--accent-glow);
+    box-shadow: 0 0 0 6px var(--accent-ring-strong), 0 0 16px var(--accent-glow);
 }
 
 .speed-labels {
@@ -465,88 +425,56 @@ body.has-row-scale {
     font-size: 12px;
 }
 
-.cell {
-    position: absolute;
+/* Triangle stage and hex cells */
+.triangle-stage {
+    position: relative;
+    flex: none;
+}
 
+#triangle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+}
+
+.cell,
+.falling-number {
+    position: absolute;
     width: 80px;
     height: 92.38px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
-    background-color: var(--cell-border);
-    pointer-events: none;
-
-    clip-path: polygon(50% 0%,
-            100% 25%,
-            100% 75%,
-            50% 100%,
-            0% 75%,
-            0% 25%);
-
-    font-family: Arial, sans-serif;
-    font-size: var(--operand-font-size, var(--cell-font-size, 30px));
     color: var(--cell-text);
+    pointer-events: none;
+}
 
+.cell,
+.cell::before {
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+}
+
+.cell {
+    background-color: var(--cell-border);
+    font-size: var(--operand-font-size, var(--cell-font-size, 30px));
     opacity: 0;
     --tx: 0px;
     --ty: 0px;
     --cell-scale: 0.7;
     transform: translate(var(--tx), var(--ty)) scale(var(--cell-scale));
-
     transition:
-        background-color var(--animation-duration, 350ms) ease,
+        background-color 240ms ease,
         transform var(--animation-duration, 350ms) ease,
         opacity var(--animation-duration, 350ms) ease;
 }
 
-.cell.show {
-    opacity: 1;
-    --cell-scale: 1;
-    pointer-events: auto;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.cell.calculating {
-    --cell-scale: 1;
-    pointer-events: none;
-    cursor: default;
-}
-
-.cell.has-value,
-.cell.hover-settled {
-    transition:
-        background-color var(--animation-duration, 350ms) ease,
-        transform 420ms cubic-bezier(0.25, 0.8, 0.25, 1),
-        opacity 300ms ease,
-        /* Delay dropping z-index until the shrink transition finishes to avoid mid-flight clipping. */
-        z-index 0s linear 420ms;
-}
-
-.cell.show:focus-visible {
-    outline: none;
-}
-
 .cell::before {
     content: "";
-
     position: absolute;
-
     inset: 2px;
-
-    background-color: var(--cell-empty);
-
-    clip-path: polygon(50% 0%,
-            100% 25%,
-            100% 75%,
-            50% 100%,
-            0% 75%,
-            0% 25%);
-
     z-index: 0;
+    background-color: var(--cell-empty);
     transition: background-color 240ms ease, opacity 240ms ease;
 }
 
@@ -560,24 +488,39 @@ body.has-row-scale {
     transition: opacity 240ms ease;
 }
 
-.falling-number {
-    position: absolute;
-    z-index: 3;
+.cell.show {
+    opacity: 1;
+    --cell-scale: 1;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
 
-    width: 80px;
-    height: 92.38px;
+.cell.show:focus-visible {
+    outline: none;
+}
 
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    color: var(--cell-text);
-    font-family: Arial, sans-serif;
-    font-size: var(--operand-font-size, 30px);
-    font-weight: normal;
+.cell.calculating {
     pointer-events: none;
-    will-change: transform;
+    cursor: default;
+}
 
+.cell.has-value,
+.cell.hover-settled {
+    transition:
+        background-color 240ms ease,
+        transform 420ms cubic-bezier(0.25, 0.8, 0.25, 1),
+        opacity 300ms ease,
+        /* Delay dropping z-index until the shrink transition finishes to avoid mid-flight clipping. */
+        z-index 0s linear var(--z-delay, 420ms);
+}
+
+/* Calculation animation */
+.falling-number {
+    z-index: 3;
+    font-size: var(--operand-font-size, 30px);
+    will-change: transform;
     transform: translate(0, 0);
     transition: transform var(--drop-duration, 600ms) cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -586,7 +529,7 @@ body.has-row-scale {
     transform: translate(var(--drop-x), var(--drop-y));
 }
 
-/* Fade the cloned operands out without moving them after they land. */
+/* Fade cloned operands out without moving them after they land. */
 .falling-number.fading {
     opacity: 0;
     transition: opacity var(--animation-duration, 350ms) ease;
@@ -594,21 +537,17 @@ body.has-row-scale {
 
 .cell .operator {
     position: absolute;
-    z-index: 1;
-
     left: 50%;
     top: 50%;
+    z-index: 1;
     width: 20px;
     height: 24px;
-
     display: flex;
     align-items: center;
     justify-content: center;
     opacity: 0;
     color: var(--cell-text);
-    font-family: Arial, sans-serif;
     font-size: var(--operand-font-size, 30px);
-    font-weight: normal;
     line-height: 1;
     pointer-events: none;
     transform: translate(-50%, -50%) translateY(-5px) scale(0.7);
@@ -618,7 +557,6 @@ body.has-row-scale {
         transform var(--animation-duration, 350ms) ease;
 }
 
-/* Keep the plus anchored to the cell center while it scales into view. */
 .cell .operator.visible {
     opacity: 1;
     transform: translate(-50%, -50%) translateY(0) scale(1);
@@ -654,7 +592,8 @@ body.has-row-scale {
     background-color: var(--calc-highlight);
 }
 
-/* Dim cell fill and label instead of .cell so solid black borders hide overlap seams. */
+/* Hover & focus highlight */
+/* Dim cell fill and label rather than .cell so opaque borders hide overlap seams. */
 #triangle.has-hover .cell.show:not(.hover-active):not(.hover-parent)::before,
 #triangle.has-hover .cell.show:not(.hover-active):not(.hover-parent) span {
     opacity: 0.28;
@@ -663,11 +602,7 @@ body.has-row-scale {
 .cell.hover-neighbor,
 .cell.hover-parent,
 .cell.hover-active {
-    transition:
-        background-color var(--animation-duration, 350ms) ease,
-        transform 420ms cubic-bezier(0.25, 0.8, 0.25, 1),
-        opacity 300ms ease,
-        z-index 0s linear 0s;
+    --z-delay: 0s;
 }
 
 .cell.hover-neighbor {
@@ -676,14 +611,12 @@ body.has-row-scale {
 
 .cell.hover-parent {
     z-index: 3;
-    opacity: 1;
-    --cell-scale: var(--parent-hover-scale, 1.10);
+    --cell-scale: var(--parent-hover-scale, 1.1);
 }
 
 .cell.hover-active {
     z-index: 4;
-    opacity: 1;
-    --cell-scale: var(--hover-scale, 1.10);
+    --cell-scale: var(--hover-scale, 1.1);
 }
 
 .cell.hover-parent::before,
@@ -691,6 +624,7 @@ body.has-row-scale {
     background-color: var(--accent);
 }
 
+/* Reduced motion & mobile responsiveness */
 @media (prefers-reduced-motion: reduce) {
     body,
     .github-link,
@@ -698,18 +632,14 @@ body.has-row-scale {
     .row-form,
     .row-scale-axis,
     .row-scale-mark,
+    .cell,
     .cell::before {
         transition: none;
     }
 
     .cell.has-value,
-    .cell.hover-settled,
-    .cell.hover-neighbor,
-    .cell.hover-parent,
-    .cell.hover-active {
-        transition:
-            background-color var(--animation-duration, 350ms) ease,
-            opacity 0ms linear;
+    .cell.hover-settled {
+        transition: opacity 0ms linear;
     }
 }
 
@@ -775,26 +705,25 @@ body.has-row-scale {
         font-size: 15px;
     }
 
-    .row-form input[type="number"],
-    .row-form button {
+    .form-controls input[type="number"],
+    .form-controls button {
         min-height: 44px;
         font-size: 16px;
     }
 
-    .speed-control .speed-step-btn {
+    .form-controls button {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .speed-step-btn {
         width: 34px;
         height: 34px;
-        min-height: 34px;
         font-size: 18px;
     }
 
     .speed-labels {
         padding: 0 44px;
-    }
-
-    .row-form button {
-        padding-right: 8px;
-        padding-left: 8px;
     }
 
     .form-error {
@@ -811,7 +740,7 @@ body.has-row-scale {
         gap: 6px;
     }
 
-    .row-form button {
+    .form-controls button {
         font-size: 14px;
     }
 }
